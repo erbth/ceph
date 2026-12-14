@@ -3401,27 +3401,37 @@ will start to track new ops received afterwards.";
     {
       vector<ghobject_t> gobjs;
 
-      pg->lock();
-      try
+      ghobject_t ptr;
+
+      while (!ptr.is_max() && gobjs.size() < 128)
       {
-        auto list_orphans_ret = pg->list_orphaned_object_generations(gobjs, 100);
-        if (list_orphans_ret != 0)
-          ss << "error code: " << to_string(list_orphans_ret);
+        pg->lock();
+        try
+        {
+          auto list_orphans_ret = pg->list_orphaned_object_generations(gobjs, 128, ptr);
+          if (list_orphans_ret != 0)
+            ss << "error code: " << to_string(list_orphans_ret);
 
-        pg->unlock();
+          pg->unlock();
+        }
+        catch (...)
+        {
+          pg->unlock();
+          throw;
+        }
+
+        usleep(1000);
       }
-      catch (...)
+
+      if (gobjs.size() > 0)
       {
-        pg->unlock();
-        throw;
+        f->open_array_section("object-generations");
+
+        for (const auto& gobj : gobjs)
+          f->dump_stream("object-generations") << gobj;
+
+        f->close_section();
       }
-
-      f->open_array_section("object-generations");
-
-      for (const auto& gobj : gobjs)
-        f->dump_stream("object-generations") << gobj;
-
-      f->close_section();
     }
 
   } else {

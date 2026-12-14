@@ -3425,11 +3425,15 @@ will start to track new ops received afterwards.";
 
       if (gobjs.size() > 0)
       {
+        f->open_object_section("pg");
+        f->dump_stream("pgid") << pg->get_pgid();
+
         f->open_array_section("object-generations");
 
         for (const auto& gobj : gobjs)
           f->dump_stream("object-generations") << gobj;
 
+        f->close_section();
         f->close_section();
       }
     }

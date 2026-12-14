@@ -3,7 +3,6 @@ import os
 if 'UNITTEST' in os.environ:
     import tests
 
-import bcrypt
 import cephfs
 import contextlib
 import datetime
@@ -877,6 +876,10 @@ def profile_method(skip_attribute: bool = False) -> Callable[[Callable[..., T]],
 
 
 def password_hash(password: Optional[str], salt_password: Optional[str] = None) -> Optional[str]:
+    # Import bcrypt only when really required s.t.
+    # https://github.com/PyO3/pyo3/issues/3451 does not affect unnecessarily
+    # many usecases.
+    import bcrypt
     if not password:
         return None
     if not salt_password:

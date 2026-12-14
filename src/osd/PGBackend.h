@@ -586,6 +586,11 @@ typedef std::shared_ptr<const OSDMap> OSDMapRef;
      ObjectStore::CollectionHandle &ch,
      ObjectStore *store,
      CephContext *cct);
+
+
+
+   /* Orphaned object generations */
+   int list_orphaned_object_generations(std::vector<ghobject_t> &gobjs, size_t cnt_max);
 };
 
 #endif

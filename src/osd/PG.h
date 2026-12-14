@@ -1449,6 +1449,10 @@ public:
  {
    return get_pgbackend()->be_get_ondisk_size(logical_size);
  }
+
+
+ /* Orphaned object generations */
+ int list_orphaned_object_generations(std::vector<ghobject_t> &gobjs, size_t cnt_max);
 };
 
 /**

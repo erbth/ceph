@@ -403,6 +403,59 @@ int PGBackend::objects_list_partial(
   return r;
 }
 
+
+
+int PGBackend::list_orphaned_object_generations(
+  vector<ghobject_t> &gobjs,
+  size_t cnt_max)
+{
+  // Starts with the smallest generation to make sure the result list
+  // has the marker object (it might have multiple generations
+  // though, which would be filtered).
+  ghobject_t _next;
+  int r = 0;
+
+  while (!_next.is_max() && gobjs.size() < cnt_max) {
+    vector<ghobject_t> objects;
+    if (HAVE_FEATURE(parent->min_upacting_features(),
+                     OSD_FIXED_COLLECTION_LIST)) {
+      r = store->collection_list(
+        ch,
+        _next,
+        ghobject_t::get_max(),
+        cnt_max - gobjs.size(),
+        &objects,
+        &_next);
+    } else {
+      r = store->collection_list_legacy(
+        ch,
+        _next,
+        ghobject_t::get_max(),
+        cnt_max - gobjs.size(),
+        &objects,
+        &_next);
+    }
+    if (r != 0) {
+      derr << __func__ << " list collection " << ch << " got: " << cpp_strerror(r) << dendl;
+      break;
+    }
+    for (vector<ghobject_t>::iterator i = objects.begin();
+	 i != objects.end();
+	 ++i) {
+      if (i->is_pgmeta() || i->hobj.is_temp()) {
+	continue;
+      }
+      if (!i->is_no_gen()) {
+	gobjs.push_back(*i);
+      }
+    }
+  }
+  return r;
+}
+
+
+
+
 int PGBackend::objects_list_range(
   const hobject_t &start,
   const hobject_t &end,

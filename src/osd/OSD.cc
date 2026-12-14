@@ -3389,6 +3389,41 @@ will start to track new ops received afterwards.";
     ceph_assert(m);
     m->dump_stats(f);
     m->put();
+
+  } else if (prefix == "list_orphaned_object_generations") {
+    ss << "Searching for orphaned object generations...";
+
+    /* Scan pgs */
+    vector<PGRef> pgs;
+    _get_pgs(&pgs);
+
+    for (auto pg : pgs)
+    {
+      vector<ghobject_t> gobjs;
+
+      pg->lock();
+      try
+      {
+        auto list_orphans_ret = pg->list_orphaned_object_generations(gobjs, 100);
+        if (list_orphans_ret != 0)
+          ss << "error code: " << to_string(list_orphans_ret);
+
+        pg->unlock();
+      }
+      catch (...)
+      {
+        pg->unlock();
+        throw;
+      }
+
+      f->open_array_section("object-generations");
+
+      for (const auto& gobj : gobjs)
+        f->dump_stream("object-generations") << gobj;
+
+      f->close_section();
+    }
+
   } else {
     ceph_abort_msg("broken asok registration");
   }
@@ -4552,6 +4587,13 @@ void OSD::final_init()
     "name=time,type=CephInt,req=false",
     asok_hook,
     "Schedule a deep scrub");
+  ceph_assert(r == 0);
+
+  // orphaned object generations
+  r = admin_socket->register_command(
+    "list_orphaned_object_generations",
+    asok_hook,
+    "Search for orphaned object generations");
   ceph_assert(r == 0);
 }
 

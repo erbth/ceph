@@ -2899,3 +2899,9 @@ PGLockWrapper::~PGLockWrapper()
     m_pg->unlock();
   }
 }
+
+
+int PG::list_orphaned_object_generations(vector<ghobject_t> &gobjs, size_t cnt_max)
+{
+  return get_pgbackend()->list_orphaned_object_generations(gobjs, cnt_max);
+}

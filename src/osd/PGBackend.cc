@@ -405,7 +405,7 @@ int PGBackend::objects_list_partial(
 
 
 
-int PGBackend::list_orphaned_object_generations(
+int PGBackend::list_noncurrent_object_generations(
   vector<ghobject_t> &gobjs,
   size_t cnt_max,
   ghobject_t& ptr)

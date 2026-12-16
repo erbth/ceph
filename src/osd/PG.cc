@@ -2901,7 +2901,17 @@ PGLockWrapper::~PGLockWrapper()
 }
 
 
-int PG::list_orphaned_object_generations(vector<ghobject_t> &gobjs, size_t cnt_max, ghobject_t& ptr)
+int PG::list_noncurrent_object_generations(vector<ghobject_t> &gobjs, size_t cnt_max, ghobject_t& ptr)
 {
-  return get_pgbackend()->list_orphaned_object_generations(gobjs, cnt_max, ptr);
+  return get_pgbackend()->list_noncurrent_object_generations(gobjs, cnt_max, ptr);
+}
+
+eversion_t PG::get_log_head()
+{
+	return eversion_t();
+}
+
+eversion_t PG::get_log_tail()
+{
+	return eversion_t();
 }

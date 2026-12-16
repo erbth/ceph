@@ -1964,6 +1964,11 @@ public:
 
 private:
   DynamicPerfStats m_dynamic_perf_stats;
+
+
+public:
+ eversion_t get_log_head() override;
+ eversion_t get_log_tail() override;
 };
 
 inline ostream& operator<<(ostream& out, const PrimaryLogPG::RepGather& repop)

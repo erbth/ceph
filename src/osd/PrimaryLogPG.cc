@@ -15841,3 +15841,14 @@ void put_with_id(PrimaryLogPG *pg, uint64_t id) { return pg->put_with_id(id); }
 
 void intrusive_ptr_add_ref(PrimaryLogPG::RepGather *repop) { repop->get(); }
 void intrusive_ptr_release(PrimaryLogPG::RepGather *repop) { repop->put(); }
+
+
+eversion_t PrimaryLogPG::get_log_head()
+{
+  return recovery_state.get_pg_log().get_head();
+}
+
+eversion_t PrimaryLogPG::get_log_tail()
+{
+  return recovery_state.get_pg_log().get_tail();
+}

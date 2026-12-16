@@ -3399,18 +3399,46 @@ will start to track new ops received afterwards.";
 
     for (auto pg : pgs)
     {
+      /* Determine minimum PG log entry
+       * Note that the pg log may advance as we are iterating through the object
+       * generations, because we cannot hold the pg lock during the entire
+       * process. This would stall the entire pg for too long. This way we just
+       * stall the admin socket thread. */
+      eversion_t pg_log_tail;
+      eversion_t pg_log_head;
+
+      pg->lock();
+
+      auto pgid = pg->get_pgid();
+
+      try
+      {
+        pg_log_tail = pg->get_log_tail();
+        pg_log_head = pg->get_log_head();
+
+        pg->unlock();
+      }
+      catch (...)
+      {
+        pg->unlock();
+        throw;
+      }
+
+      /* Scan objects */
       vector<ghobject_t> gobjs;
 
       ghobject_t ptr;
 
       while (!ptr.is_max() && gobjs.size() < 128)
       {
+        vector<ghobject_t> gobjs_partial;
+
         pg->lock();
         try
         {
-          auto list_orphans_ret = pg->list_orphaned_object_generations(gobjs, 128, ptr);
-          if (list_orphans_ret != 0)
-            ss << "error code: " << to_string(list_orphans_ret);
+          auto list_noncurrent_ret = pg->list_noncurrent_object_generations(gobjs_partial, 128, ptr);
+          if (list_noncurrent_ret != 0)
+            ss << "error code: " << to_string(list_noncurrent_ret);
 
           pg->unlock();
         }
@@ -3420,13 +3448,25 @@ will start to track new ops received afterwards.";
           throw;
         }
 
+        /* Filter noncurrent objects for the ones which before the oldest pg log
+         * entry we know. These must be orphans. */
+        for (const auto& gobj : gobjs_partial)
+        {
+          if (gobj.generation < pg_log_tail.version)
+          {
+            gobjs.push_back(gobj);
+          }
+        }
+
         usleep(1000);
       }
 
       if (gobjs.size() > 0)
       {
         f->open_object_section("pg");
-        f->dump_stream("pgid") << pg->get_pgid();
+        f->dump_stream("pgid") << pgid;
+        f->dump_stream("log_tail") << pg_log_tail;
+        f->dump_stream("log_head") << pg_log_head;
 
         f->open_array_section("object-generations");
 

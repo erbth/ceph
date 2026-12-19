@@ -3410,6 +3410,7 @@ will start to track new ops received afterwards.";
       pg->lock();
 
       auto pgid = pg->get_pgid();
+      auto is_active = pg->is_active_public();
 
       try
       {
@@ -3423,6 +3424,9 @@ will start to track new ops received afterwards.";
         pg->unlock();
         throw;
       }
+
+      if (!pg->is_active_public())
+        continue;
 
       /* Scan objects */
       vector<ghobject_t> gobjs;
@@ -3489,7 +3493,11 @@ will start to track new ops received afterwards.";
     {
       pg->lock();
       auto pgid = pg->get_pgid();
+      auto is_active = pg->is_active_public();
       pg->unlock();
+
+      if (!pg->is_active_public())
+        continue;
 
       /* Scan objects */
       vector<ghobject_t> gobjs;

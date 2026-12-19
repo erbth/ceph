@@ -1457,6 +1457,8 @@ public:
  virtual eversion_t get_log_tail();
 
  void delete_orphaned_object_generations(const std::vector<ghobject_t> &gobjs);
+
+ bool is_active_public() const { return recovery_state.is_active(); }
 };
 
 /**

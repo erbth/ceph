@@ -2173,7 +2173,7 @@ void PG::_scan_rollback_obs(const vector<ghobject_t> &rollback_obs)
        i != rollback_obs.end();
        ++i) {
     if (i->generation < trimmed_to.version) {
-      dout(10) << __func__ << "osd." << osd->whoami
+      dout(0) << __func__ << "osd." << osd->whoami
 	       << " pg " << info.pgid
 	       << " found obsolete rollback obj "
 	       << *i << " generation < trimmed_to "
@@ -2914,4 +2914,11 @@ eversion_t PG::get_log_head()
 eversion_t PG::get_log_tail()
 {
 	return eversion_t();
+}
+
+
+void PG::delete_orphaned_object_generations(const vector<ghobject_t> &gobjs)
+{
+	_scan_rollback_obs(gobjs);
+	ch->flush();
 }

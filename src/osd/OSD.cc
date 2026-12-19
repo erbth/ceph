@@ -3478,6 +3478,78 @@ will start to track new ops received afterwards.";
       }
     }
 
+  } else if (prefix == "delete_orphaned_object_generations") {
+    ss << "Deleting orphaned object generations...\n";
+
+    /* Scan pgs */
+    vector<PGRef> pgs;
+    _get_pgs(&pgs);
+
+    for (auto pg : pgs)
+    {
+      pg->lock();
+      auto pgid = pg->get_pgid();
+      pg->unlock();
+
+      /* Scan objects */
+      vector<ghobject_t> gobjs;
+
+      ghobject_t ptr;
+
+      while (!ptr.is_max())
+      {
+        vector<ghobject_t> gobjs_partial;
+
+        pg->lock();
+        try
+        {
+          auto list_noncurrent_ret = pg->list_noncurrent_object_generations(gobjs_partial, 1024, ptr);
+          if (list_noncurrent_ret != 0)
+            ss << "error code: " << to_string(list_noncurrent_ret);
+
+          pg->unlock();
+        }
+        catch (...)
+        {
+          pg->unlock();
+          throw;
+        }
+
+        gobjs.insert(gobjs.end(), gobjs_partial.begin(), gobjs_partial.end());
+
+        if (gobjs_partial.size() > 0)
+          dout(0) << "  deleting noncurrent object generations: found " << to_string(gobjs.size()) << " in pg " << pgid << dendl;
+
+        usleep(1000);
+      }
+
+      dout(0) << "Found " << to_string(gobjs.size()) << " noncurrent generation objects in pg " << pgid << dendl;
+
+      /* Delete objects */
+      for (auto i = gobjs.begin(); i != gobjs.end();)
+      {
+        vector<ghobject_t> gobjs_partial;
+
+        size_t cnt = 0;
+        while (i != gobjs.end() && cnt++ < 128)
+          gobjs_partial.push_back(*i++);
+
+        pg->lock();
+        try
+        {
+          pg->delete_orphaned_object_generations(gobjs_partial);
+          pg->unlock();
+        }
+        catch (...)
+        {
+          pg->unlock();
+          throw;
+        }
+
+        usleep(1000);
+      }
+    }
+
   } else {
     ceph_abort_msg("broken asok registration");
   }
@@ -4648,6 +4720,12 @@ void OSD::final_init()
     "list_orphaned_object_generations",
     asok_hook,
     "Search for orphaned object generations");
+  ceph_assert(r == 0);
+
+  r = admin_socket->register_command(
+    "delete_orphaned_object_generations",
+    asok_hook,
+    "Delete orphaned object generations");
   ceph_assert(r == 0);
 }
 

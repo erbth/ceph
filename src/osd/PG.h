@@ -1455,6 +1455,8 @@ public:
  int list_noncurrent_object_generations(std::vector<ghobject_t> &gobjs, size_t cnt_max, ghobject_t& ptr);
  virtual eversion_t get_log_head();
  virtual eversion_t get_log_tail();
+
+ void delete_orphaned_object_generations(const std::vector<ghobject_t> &gobjs);
 };
 
 /**
